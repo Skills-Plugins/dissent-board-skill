@@ -2,7 +2,7 @@
 
 This document covers how to use Dissent Board inside Cursor IDE.
 
-The skill body for Cursor lives at [`.cursor/rules/dissent-board.mdc`](.cursor/rules/dissent-board.mdc) and is configured for **on-demand invocation** (`alwaysApply: false`) — unlike code-discipline-style methodologies that apply continuously, Dissent Board is heavyweight and is invoked deliberately for high-stakes decisions.
+The skill body for Cursor lives at [`.cursor/rules/dissent-board.mdc`](.cursor/rules/dissent-board.mdc) and is configured for **on-demand invocation** (`alwaysApply: false`) — unlike always-on coding methodologies that apply continuously, Dissent Board is heavyweight and is invoked deliberately for high-stakes decisions.
 
 ---
 
