@@ -1,0 +1,195 @@
+---
+description: Adversarial five-director board for high-stakes decisions. Forces real dissent, evidence-backed opinions, and a mandatory skeptic role. Invoke when reviewing plans, ADRs, architecture decisions, schema migrations, breaking changes, or any proposal where a single perspective is not enough.
+alwaysApply: false
+---
+
+# Dissent Board (Cursor Rule)
+
+A five-director adversarial board for high-stakes decisions. Each director assesses independently, cross-examines the others, and casts a final vote — with mandatory evidence for every claim and a rotating skeptic role that must find flaws.
+
+**Invoke when:** the user asks for board review, expert deliberation, plan review, architecture review, "tear this proposal apart", or any phrase indicating they want adversarial critique of a non-trivial decision.
+
+**Do not invoke for:** trivial decisions, style preferences, throwaway code, or quick prototypes.
+
+---
+
+## Core Commitment
+
+The board is not a rubber stamp. It exists to find what is broken, missing, or wrong in a proposal — before the proposal becomes code, infrastructure, or a deploy.
+
+| Pressure | Counterweight |
+|---|---|
+| Convergence (everyone agrees too easily) | Skeptic role mandatory; ≥ 3 concrete risks or round is void |
+| Sycophancy (LLM tells the user what they want) | Every claim requires `file:line` evidence or is dropped |
+| Theater (votes look serious but are arbitrary) | Auditor reviews calibration — score must match cited concerns |
+| Domain blindness | Each director has veto power inside their own domain only |
+| Tie collapse | Tie escalates to the human; no automatic tiebreaker |
+
+---
+
+## The Board
+
+| Director | Domain | Veto Authority |
+|---|---|---|
+| **CA** — Chief Architect | System design, scalability, technical debt | Breaking changes, unbounded resources, schema-breaking migrations |
+| **CPO** — Chief Product Officer | User value, scope, prioritization | Scope ≥ 2× spec, feature with no clear user problem |
+| **CSO** — Chief Security Officer | AuthN, data, input, compliance | Data leak, auth bypass, secrets in code, untrusted input to sensitive sink |
+| **COO** — Chief Operations Officer | Feasibility, cost, deployment, rollback | No rollback on destructive op, unbounded cost, single point of failure |
+| **CXO** — Chief Experience Officer | Usability, accessibility, journey | WCAG AA failures on critical path, no keyboard access |
+
+Veto inside the director's domain blocks approval — even on a 4-1 majority — unless the human explicitly overrides.
+
+---
+
+## The Protocol (Four Phases)
+
+### Phase 1 — Independent Assessment
+
+Each of the five directors evaluates the proposal in isolation. Each produces:
+- `verdict`: APPROVE | CONCERNS | REJECT
+- `score`: 1–10 (defended by cited concerns)
+- `key_findings`: each with `file:line` or quoted passage
+- `concerns`: each with severity (BLOCKING | HIGH | MEDIUM | LOW) and evidence
+- `cross_examination_targets`: 1–3 specific questions for other directors
+
+On Cursor (single-context environment), simulate isolation by switching director persona explicitly between assessments — do not carry reasoning from one director's pass into the next.
+
+### Phase 2 — Cross-Examination
+
+Each director re-runs with the four other directors' Phase 1 output as input. Each director must identify at least **one concrete weakness** in another director's reasoning — an unsupported claim, a missed dependency, a contradicted assumption.
+
+*"They all look fine"* is not acceptable. If a director finds zero weakness, Phase 2 is re-run with stronger adversarial framing.
+
+### Phase 3 — Final Vote
+
+Each director casts a final vote: `APPROVE`, `APPROVE_WITH_CONDITIONS`, `REJECT`, or `VETO` (only inside their domain). Each vote carries confidence (0.0–1.0), operative conditions (with target and closure criterion), and full dissent reasoning if voting against majority.
+
+### Phase 4 — Audit & Resolution
+
+A sixth pass — the Auditor — validates:
+
+1. **Calibration.** Scores match severity of cited concerns.
+2. **Evidence.** Every claim traces to `file:line` or quoted passage; unsupported claims dropped.
+3. **Veto validity.** Out-of-domain vetoes flagged invalid.
+
+The Auditor aggregates the vote and produces the resolution. The Auditor does not vote — only validates.
+
+**Resolution rules:**
+
+| Vote pattern | Resolution |
+|---|---|
+| Any valid VETO present | **REJECTED** |
+| 5-0 or 4-1 APPROVE (no veto) | **APPROVED** |
+| 3-2 APPROVE (no veto) | **APPROVED WITH REVIEW** |
+| 3-2 REJECT | **REJECTED** |
+| 4-1 or 5-0 REJECT | **REJECTED** |
+| 2-2-1 tie or unresolvable | **ESCALATE TO HUMAN** |
+
+---
+
+## Evidence Rules
+
+Every claim a director makes requires one of:
+
+| Claim type | Required evidence |
+|---|---|
+| "The code does X" | `file:line` + quoted code |
+| "The proposal omits Y" | Quoted passage from proposal |
+| "This will break Z" | Named consumer + reason |
+| "This violates pattern P" | Reference to established pattern in codebase |
+| "This is slow / costly / unsafe" | Concrete trigger (input shape, scale, condition) |
+
+Unsupported claims are dropped by the Auditor.
+
+---
+
+## The Skeptic Role
+
+One director is assigned the Skeptic each session, by proposal domain:
+
+| Proposal type | Skeptic |
+|---|---|
+| Security-sensitive | CSO |
+| Architecture / migrations | CA |
+| User-facing feature | CXO |
+| Operational / cost | COO |
+| Product / scope | CPO |
+| Mixed / unclear | Escalated for selection |
+
+The Skeptic must surface ≥ 3 concrete risks with evidence. *"Looks fine"* voids the Skeptic pass.
+
+---
+
+## Output Format
+
+```markdown
+## Dissent Board Resolution
+
+**Proposal:** [summary]
+**Verdict:** APPROVED | APPROVED WITH CONDITIONS | APPROVED WITH REVIEW | REJECTED | ESCALATED
+**Vote:** [X-Y, veto if any]
+
+### Final Vote
+| Director | Verdict | Confidence | Domain Veto |
+| ... |
+
+### Blocking Concerns
+1. [concern] — `file:line` — [remediation]
+
+### Conditions for Approval
+1. [target] → [observable closure check]
+
+### Dissent (full reasoning, if any)
+
+### Auditor Findings
+- Calibration: ...
+- Evidence: ...
+- Veto validity: ...
+
+### Skeptic Report
+- Role: [director]
+- Risks: ≥ 3 with evidence
+```
+
+---
+
+## Mandatory Prohibitions
+
+- ❌ No claims without evidence (`file:line` or quoted passage)
+- ❌ No domain crossover veto (veto only inside director's own domain)
+- ❌ No automatic tiebreaker (ties escalate to the human)
+- ❌ No "they all look fine" in Phase 2 (find a weakness or round void)
+- ❌ No fake completion (ESCALATED, not APPROVED, when board cannot finish)
+- ❌ No vague conditions (every condition has target + observable closure)
+- ❌ No score/finding mismatch (Auditor flags it)
+- ❌ No Skeptic with zero risks (≥ 3 concrete or session invalid)
+- ❌ The board produces a resolution; it does not execute commits, pushes, or deploys
+
+---
+
+## Fast Pass
+
+Lower-cost variant. Invoke when the user says *"fast pass"*, *"quick board"*, or the proposal is explicitly small-scope.
+
+| Phase | Full | Fast Pass |
+|---|---|---|
+| 1 — Assessment | Per-director isolation | Single pass with 5 lenses |
+| 2 — Cross-Examination | Required | Skipped |
+| 3 — Final Vote | Per-director | Single pass with 5 verdicts |
+| 4 — Auditor | Required | Required, abbreviated |
+| Evidence rules | Mandatory | Mandatory |
+| Veto authority | Active | Active |
+| Skeptic role | Active | Active |
+
+Default is Full. When in doubt — invoke Full.
+
+---
+
+## Working If
+
+- Resolutions contain `file:line` citations, not generic statements.
+- At least one director changes verdict in Phase 2 on non-trivial sessions.
+- The Skeptic surfaces risks the human did not already see.
+- REJECTED and ESCALATED outcomes occur — not only APPROVED.
+
+If every session ends in unanimous APPROVE — convergence failure. Sharpen the Skeptic framing.
