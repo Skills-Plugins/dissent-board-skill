@@ -5,12 +5,40 @@
 > built so the board surfaces flaws, not so it manufactures consensus.*
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](skills/dissent-board/SKILL.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](skills/dissent-board/SKILL.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-Plugin-blueviolet.svg)](https://docs.anthropic.com/en/docs/claude-code)
+
+**🇮🇱 [קרא ב-עברית — README.he.md](README.he.md)**
 
 ---
 
-## The Problem
+## Who This Is For
+
+You are about to ship a decision that you will live with. An architecture choice, a schema migration, a production deploy, an ADR you're about to commit. You want a real critique — not LLM cheerleading that approves whatever you wrote.
+
+The typical user is a **senior engineer, tech lead, or staff engineer** working with Claude Code (or any agent that supports the Agent Skills standard) who has a non-trivial plan and wants it stress-tested before code is written, before a migration runs, before a deploy ships.
+
+If your decision is reversible in five minutes — this skill is not for you. If undoing your decision in six months will cost a week of work — this is exactly for you.
+
+---
+
+## What You'll Get From a Session
+
+A single Markdown resolution that tells you:
+
+1. **Action** — what to do next (one sentence at the top).
+2. **Verdict** — APPROVED, APPROVED WITH CONDITIONS, APPROVED WITH REVIEW, REJECTED, or ESCALATED.
+3. **Blocking concerns** — what must change before you proceed, each with a file/line citation.
+4. **Conditions** — operative checks that close each concern.
+5. **Dissent** — full reasoning from any director voting against majority.
+6. **Auditor findings** — calibration, evidence, veto-validity, and hard-rule checks.
+7. **Skeptic report** — three concrete risks the assigned skeptic found in your proposal.
+
+A real session ends with one of three feelings: *"I'm shipping with confidence"* (APPROVED), *"I almost shipped something broken — glad I checked"* (REJECTED), or *"This needs human attention, not auto-resolution"* (ESCALATED).
+
+---
+
+## The Problem This Solves
 
 When you ask an LLM to "act as a board of experts and review this proposal," you get a predictable failure pattern:
 
@@ -34,6 +62,7 @@ Dissent Board exists to eliminate all of them.
 | Domain crossover | Each director has an explicit Out-of-Bounds section; out-of-domain veto is flagged invalid |
 | Tie collapse | No automatic tiebreaker — ties escalate to the human with a polarization report |
 | Skeptic absence | One director is assigned the Skeptic role and must surface ≥ 3 concrete risks, or the session is invalid |
+| Hard-rule bypass | Director profiles declare hard rules (e.g., CPO cannot APPROVE without a named user role); Auditor enforces them |
 
 ---
 
@@ -47,6 +76,7 @@ Dissent Board exists to eliminate all of them.
 | "Should we ship it?" → "Yes" | "Should we ship it?" → "Not until these three blocking concerns are closed" |
 | Tie quietly resolved by the loudest voice | Tie escalated to a human with full polarization report |
 | Security flagged as "watch out for vulnerabilities" | Security vetoes with named CWE, input path, and remediation file |
+| LLM hallucinates a commit hash that doesn't exist | Auditor runs `git log`, drops the unsupported claim, documents the drop |
 
 ---
 
@@ -64,7 +94,7 @@ PHASE 3 — Final Vote                    (parallel × 5)
 PHASE 4 — Audit & Resolution            (1 Auditor pass)
 ```
 
-Each director assesses independently, then re-runs with the other four assessments as input and is required to find at least one concrete weakness in another's reasoning. A separate Auditor then validates calibration, evidence, and veto validity — and produces the resolution.
+Each director assesses independently, then re-runs with the other four assessments as input and is required to find at least one concrete weakness in another's reasoning. A separate Auditor then validates calibration, evidence, veto validity, and director-specific hard rules — and produces the resolution.
 
 A **Fast Pass** variant collapses parallel phases into a single multi-lens pass for lower-stakes reviews. Fast Pass is requested explicitly; the default is Full.
 
@@ -84,7 +114,9 @@ See [`SKILL.md`](skills/dissent-board/SKILL.md) for the complete protocol.
 
 A veto inside a director's own domain blocks approval even on a 4-1 majority — unless the human explicitly overrides. Veto outside the director's domain is flagged invalid by the Auditor.
 
-Each director's full lens, evidence requirements, red flags, and skeptic framing are in [`skills/dissent-board/directors/`](skills/dissent-board/directors/).
+Each director's full lens, evidence requirements, red flags, hard rules, and skeptic framing are in [`skills/dissent-board/directors/`](skills/dissent-board/directors/).
+
+**Board topology in v0.x:** fixed at five directors. Pluggable topology (custom roles, custom domain weights) is planned for v1.0.
 
 ---
 
@@ -112,10 +144,26 @@ A sixth pass that does not vote — it validates the board.
 | Check | What it does |
 |---|---|
 | **Calibration** | Score must match severity of cited concerns. Score 8 with two BLOCKING concerns is flagged. |
-| **Evidence** | Every claim must trace to `file:line` or a quoted passage. Unsupported claims are dropped. |
+| **Evidence** | Every claim must trace to `file:line` or a quoted passage. Unsupported claims are dropped. High-impact claims (e.g., commit hashes) are spot-checked against `git log`. |
 | **Veto validity** | Vetoes outside the director's domain are flagged invalid. |
+| **Hard-rule check** | Director-specific hard rules are enforced (e.g., CPO cannot APPROVE without a named user role; CXO cannot APPROVE with BLOCKING WCAG issues on the critical path). |
 
-The Auditor then aggregates the vote and produces the final resolution.
+The Auditor then aggregates the (corrected) vote and produces the final resolution.
+
+---
+
+## Cost
+
+A board session is bounded. The protocol declares upper limits so you can plan token budget, time, and cost.
+
+| Mode | Max LLM invocations | Typical proposal cost |
+|---|---|---|
+| **Full** | 16 (5 + 5 + 5 + 1) | Substantial — large proposals can be several dollars per session |
+| **Fast Pass** | 3 (1 multi-lens + 1 multi-vote + 1 Auditor) | Roughly 1/5 of Full |
+
+**Hard ceiling:** 20 LLM invocations per session. Beyond that, the assistant escalates to the human.
+
+When in doubt — start with Fast Pass to validate that the proposal merits the full board.
 
 ---
 
@@ -131,9 +179,25 @@ The Auditor then aggregates the vote and produces the final resolution.
 | Security-sensitive flows | Tasks with a clear single correct answer |
 | Plan reviews before execution | Anything where you want validation, not critique |
 
+If you invoke on a "Don't invoke" item, the skill declines and offers a single-director review instead.
+
 ---
 
-## Installation
+## Installation — Quick Decision
+
+| Your setup | Use |
+|---|---|
+| **Claude Code (CLI)** | Option A — plugin install (recommended) |
+| **Claude.ai (web/desktop)** | Option B — paste into Skills |
+| **Cursor IDE** | Option G — `.cursor/rules` rule |
+| **Codex CLI** | Option H — bundled skill |
+| **Project-scoped (share with team)** | Option D — `.claude/skills/` in repo |
+| **No installer / minimal** | Option F — paste `CLAUDE.md` content |
+| **Other / advanced** | See full Options A–H below |
+
+---
+
+## Installation Options
 
 ### Option A — Claude Code Plugin (recommended)
 
@@ -146,19 +210,15 @@ In a Claude Code session, run:
 
 The skill is installed globally across all your Claude Code sessions immediately.
 
----
-
 ### Option B — Claude.ai (Web & Desktop)
 
 1. Go to **claude.ai → Customize → Skills**
 2. Click **+** → **Create skill**
 3. Paste the contents of [`skills/dissent-board/SKILL.md`](skills/dissent-board/SKILL.md) into the skill editor
 4. Name it `dissent-board` and save
-5. Toggle it on ✅
+5. Toggle it on
 
 For full board operation on Claude.ai, also paste each of the five director profiles from [`skills/dissent-board/directors/`](skills/dissent-board/directors/) as additional skill files, or include them inline.
-
----
 
 ### Option C — Personal install (all your projects)
 
@@ -167,8 +227,6 @@ mkdir -p ~/.claude/skills
 git clone https://github.com/eliranpv11/dissent-board-skill.git \
   ~/.claude/skills/dissent-board
 ```
-
----
 
 ### Option D — Project install (shared with team)
 
@@ -179,8 +237,6 @@ git clone https://github.com/eliranpv11/dissent-board-skill.git \
 git add .claude/skills/
 git commit -m "chore: add Dissent Board skill"
 ```
-
----
 
 ### Option E — One-liner (no git required)
 
@@ -194,8 +250,6 @@ mkdir -p ~/.claude/skills/dissent-board && \
 
 The one-liner installs only `SKILL.md`. The five director profiles will not be available — use Option A, C, or D for full board operation.
 
----
-
 ### Option F — CLAUDE.md paste (zero-install, works everywhere)
 
 The [`CLAUDE.md`](CLAUDE.md) file contains the complete methodology without YAML frontmatter — ready to paste directly into any project.
@@ -203,28 +257,28 @@ The [`CLAUDE.md`](CLAUDE.md) file contains the complete methodology without YAML
 1. Copy the contents of [`CLAUDE.md`](CLAUDE.md)
 2. Paste into your project's `CLAUDE.md` file (merge with existing content if needed)
 
-The CLAUDE.md path bundles the protocol but not the per-director deep profiles. Suitable for environments without skill loading.
-
----
+Suitable for environments without skill loading.
 
 ### Option G — Cursor IDE
 
-A committed Cursor project rule (`.cursor/rules/dissent-board.mdc`) applies the protocol when you open a project that includes the rule.
+Copy the committed Cursor rule into your project:
 
-To use the rule in a different project, copy `.cursor/rules/dissent-board.mdc` from this repo into that project's `.cursor/rules/` directory.
-
----
+```bash
+mkdir -p .cursor/rules
+curl -o .cursor/rules/dissent-board.mdc \
+  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
+```
 
 ### Option H — Codex CLI
 
-A Codex-compatible skill is bundled at [`skills/dissent-board`](skills/dissent-board), including [`agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) for Codex UI metadata and invocation policy.
+A Codex-compatible skill is bundled at [`skills/dissent-board`](skills/dissent-board), including [`agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) for Codex UI metadata.
 
 ```bash
 mkdir -p ~/.codex/skills
 cp -R skills/dissent-board ~/.codex/skills/
 ```
 
-Restart Codex, then invoke explicitly with `$dissent-board` or let Codex load it implicitly when the task fits.
+Restart Codex, then invoke explicitly with `$dissent-board`.
 
 ---
 
@@ -257,11 +311,39 @@ Apply dissent-board to this plan: [paste plan]
 ```
 
 The response should:
-- Identify five director assessments, each with evidence
-- Show Phase 2 cross-examination with at least one director changing or defending a position
-- Produce a structured resolution with vote, conditions, dissent, and Auditor findings
+- Identify five director assessments, each with `file:line` evidence
+- Show Phase 2 cross-examination with at least one director changing or defending a position (Full mode)
+- Produce a structured resolution with **Action**, vote, conditions, dissent, and Auditor findings
 
-If it just outputs a generic "looks good" — the skill is not loaded.
+### If the skill is not loaded
+
+If you get a generic "looks good" response with no director structure, the skill is not loaded. Recovery:
+
+1. Run `/plugins` in Claude Code.
+2. Confirm `dissent-board @ dissent-board` is in the **Installed** tab and toggled on.
+3. If it is not listed, repeat the install (Option A above).
+4. If it is listed but disabled, enable it and restart Claude Code.
+5. If it is listed and enabled but the skill still doesn't trigger, force a clean reinstall (see **Updating → Fallback** below).
+
+### If the board returns 5-0 APPROVE every time
+
+That's convergence failure — the skill is loaded but underperforming. Most likely the proposal is too small for the protocol; try Fast Pass on a substantive proposal. If it still produces unanimous APPROVE on a real decision, the Skeptic framing in the relevant `directors/<role>.md` profile needs sharpening — open an issue.
+
+---
+
+## Success Metrics
+
+This is how you'll know the skill is doing its job, after a few sessions:
+
+| Metric | What success looks like | What failure looks like |
+|---|---|---|
+| **Verdict distribution** | A mix of APPROVED, APPROVED WITH CONDITIONS, REJECTED, ESCALATED across sessions | 100% APPROVED — convergence failure |
+| **Phase 2 verdict changes** | At least one director changes a position in most non-trivial sessions | Zero changes — Phase 2 is theater |
+| **Auditor flags** | Calibration, evidence, veto-validity, or hard-rule issues surface in most sessions | Zero flags — Auditor not engaged |
+| **Skeptic risks** | The Skeptic finds risks you did not already see | The Skeptic surfaces generic concerns you already wrote down |
+| **Outcome on your work** | At least one shipped change you avoided because of the board | The board never changed a decision |
+
+If after 5–10 real sessions you cannot point to any of these positive signals, the skill is not earning its cost. File an issue with anonymized session output and we'll diagnose.
 
 ---
 
@@ -297,13 +379,19 @@ Then reinstall via Option A.
 
 ## Compatibility
 
-- ✅ Claude Code (CLI) — full protocol with parallel sub-agent dispatch
-- ✅ Claude.ai (Web & Desktop) — sequential isolation fallback
-- ✅ Cursor IDE — protocol rule, single-context execution
-- ✅ Codex CLI — bundled skill with `agents/openai.yaml`
-- ✅ Any agent supporting the Agent Skills open standard
+- Claude Code (CLI) — full protocol with parallel sub-agent dispatch
+- Claude.ai (Web & Desktop) — sequential isolation fallback
+- Cursor IDE — protocol rule, single-context execution
+- Codex CLI — bundled skill with `agents/openai.yaml`
+- Any agent supporting the Agent Skills open standard
 
 On platforms without sub-agent isolation, the protocol is executed sequentially with hard role-switching between directors. Convergence resistance is lower in this mode — the parallel-isolated mode in Claude Code is the strongest configuration.
+
+---
+
+## Contributing
+
+If you want to contribute fixes, sharpen director profiles, or propose protocol changes — see [`CONTRIBUTING.md`](CONTRIBUTING.md) for the drift checklist that keeps the protocol consistent across files.
 
 ---
 
@@ -311,16 +399,18 @@ On platforms without sub-agent isolation, the protocol is executed sequentially 
 
 ```
 dissent-board-skill/
-├── README.md                              ← This file
+├── README.md                              ← This file (English)
+├── README.he.md                           ← Hebrew README
 ├── CLAUDE.md                              ← Drop-in for any CLAUDE.md
 ├── EXAMPLES.md                            ← Worked board sessions
+├── CONTRIBUTING.md                        ← Drift checklist for contributors
 ├── LICENSE                                ← MIT
 ├── .claude-plugin/
 │   ├── marketplace.json                   ← Marketplace listing
 │   └── plugin.json                        ← Plugin manifest
 ├── skills/
 │   └── dissent-board/
-│       ├── SKILL.md                       ← The protocol
+│       ├── SKILL.md                       ← The protocol (canonical)
 │       ├── directors/                     ← Five director profiles
 │       │   ├── chief-architect.md
 │       │   ├── chief-product-officer.md
@@ -340,7 +430,7 @@ dissent-board-skill/
 
 This protocol biases toward **surfacing flaws over reaching consensus**, and toward **depth over speed**. For trivial decisions or quick prototypes — do not invoke. For decisions you will live with for a year — apply everything.
 
-If every session ends in unanimous APPROVE with no dissent and no Auditor flags, the board is in convergence failure. Reduce model temperature is not the answer — sharpen the Skeptic framing.
+If every session ends in unanimous APPROVE with no dissent and no Auditor flags, the board is in convergence failure. Reducing model temperature is not the answer — sharpen the Skeptic framing.
 
 ---
 

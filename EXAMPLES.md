@@ -4,6 +4,8 @@ Worked examples showing how Dissent Board produces different outcomes than a typ
 
 The examples are deliberately compact — real sessions are longer. The structural difference is what matters.
 
+Each resolution begins with an **Action** line (TL;DR — what the proposer should do next), followed by the structured findings. The Auditor performs four checks per session: **Calibration**, **Evidence**, **Veto validity**, and **Hard-rule check** (enforces per-director hard rules declared in `directors/<role>.md`).
+
 ---
 
 ## Example 1 — Phase 2 Prevents Convergence
@@ -52,6 +54,11 @@ CSO re-checks the proposal text — the SQL filter is implied, never shown. **Th
 Verdict: REJECTED (CSO veto)
 Vote: 4-1 APPROVE, overridden by CSO domain veto
 
+Action
+Resolve the row-level authorization blocking concern before re-boarding.
+The proposal must demonstrate the SQL WHERE clause and a test against
+parameter tampering.
+
 Blocking Concerns
 1. Row-level authorization not demonstrated in the SQL path.
    Remediation: proposal must show the WHERE clause and a test that asserts
@@ -61,7 +68,11 @@ Auditor Findings
 - Calibration: CSO's initial score 7 with no concerns was inconsistent with
   the Phase 2 finding. Re-scoring required (corrected: 4).
 - Evidence: All claims grounded.
-- Veto validity: In-domain (data protection).
+- Veto validity: In-domain (data protection — matches CSO veto authority
+  in chief-security-officer.md).
+- Hard-rule check: All director hard rules honored. CPO booleans
+  (user_role_named, validation_path_defined) both true. CSO compliance
+  gaps empty. COO cost bounded. CXO accessibility audit clean.
 ```
 
 ### Why the Board Caught This and the Naive Advisor Did Not
@@ -109,6 +120,10 @@ CA's Skeptic pass must surface ≥ 3 concrete risks.
 Verdict: APPROVED WITH CONDITIONS
 Vote: 4-1 APPROVE (CA: CONCERNS)
 
+Action
+Proceed only after the four conditions below are closed. Storage impact
+and rollback path must be documented before the migration is scheduled.
+
 Conditions for Approval
 1. Storage impact assessed: provide index-size projection for all 7 child
    tables. Target: db/schema.sql; closure: documented sizes within 2× of
@@ -120,6 +135,15 @@ Conditions for Approval
    Target: docs/migration-plan.md; closure: COO approval.
 4. Rollback path defined: a documented procedure for reverting to integer
    PKs within 30 days of cutover.
+
+Auditor Findings
+- Calibration: All scores consistent with cited concerns.
+- Evidence: All claims grounded (CA cited db/schema.sql:78, src/store/users.ts:33,
+  mobile/queue.swift:120).
+- Veto validity: No vetoes cast.
+- Hard-rule check: All director hard rules honored. COO flagged
+  rollback_reversible=false in initial assessment, which drove Condition 4
+  before final vote.
 
 Skeptic Report (CA)
 - Risk 1: Index size doubling on 7 child tables (~600 MB growth)
@@ -165,6 +189,10 @@ The Auditor checks veto validity:
 Verdict: APPROVED
 Vote: 5-0 APPROVE (CSO veto flagged invalid by Auditor)
 
+Action
+Proceed with implementation. Note CSO's MEDIUM privacy concern in the
+follow-up backlog; not blocking.
+
 Conditions for Approval
 1. Document the theme preference in the privacy policy if user opt-out
    tracking is added later. Target: docs/privacy.md; closure: noted in
@@ -176,6 +204,8 @@ Auditor Findings
 - Veto validity: CSO veto flagged INVALID — out-of-domain (theme
   preference is not data protection, auth, secrets, or sensitive sink).
   Underlying concern retained as MEDIUM note.
+- Hard-rule check: All director hard rules honored. CSO compliance gaps
+  empty (no regulatory regime applies to a CSS-level preference toggle).
 ```
 
 ### Why This Matters
@@ -208,6 +238,10 @@ Without the Auditor's veto-validity check, any director could block any proposal
 Verdict: ESCALATED
 Vote: 2-2-1, unresolvable
 
+Action
+Decide manually based on the polarization report below. Two specific
+questions block the board from resolving — answer either and re-convene.
+
 Polarization Report
 
 APPROVE side (CA, CXO):
@@ -223,6 +257,17 @@ REJECT side (CPO, COO):
 CONCERNS (CSO):
 - New attack surface (depth, complexity, introspection) requires explicit
   hardening that is not specified in the proposal
+
+Auditor Findings
+- Calibration: All scores consistent with cited concerns.
+- Evidence: All claims grounded; no hallucinated citations.
+- Veto validity: No vetoes cast.
+- Hard-rule check: CPO validation_path_defined=false and user_role_named
+  underspecified ("partners" is a category, not a named role) — CPO's
+  REJECT verdict is hard-rule-consistent. COO cost_assessment.bounded=false
+  for a 3-month parallel-API period — COO's REJECT is hard-rule-consistent.
+  CSO compliance_review.gaps non-empty (new attack surface unhardened) —
+  CSO's CONCERNS (not APPROVE) is hard-rule-consistent.
 
 Unresolved Question for Human
 
@@ -247,20 +292,96 @@ A naive advisor would have given a confident "yes" or "no" and hidden the disagr
 
 ---
 
+## Example 5 — Auditor Catches a Hard-Rule Violation
+
+### Proposal
+
+> Add a "recently viewed" carousel to the product page. Shows the last 8 products the user viewed in this session. Hidden when empty.
+
+### Without Dissent Board
+
+> Reasonable feature. Standard pattern. Ship it.
+
+### With Dissent Board
+
+**Phase 1–3** — Director assessments and final votes:
+
+| Director | Verdict | Score | Notes |
+|---|---|---|---|
+| CA | APPROVE_WITH_CONDITIONS | 8 | Simple component; cache strategy needs spec |
+| CPO | APPROVE | 7 | "Users want this." `user_role_named=false`, `validation_path_defined=false` (both omitted from the assessment) |
+| CSO | APPROVE | 8 | Session-only data; no PII concern |
+| COO | REJECT | 5 | New cache layer adds operational complexity; no monitoring plan |
+| CXO | REJECT | 5 | Auto-rotating carousel traps keyboard focus; BLOCKING WCAG 2.1.1 on critical path |
+
+**Naive vote tally:** 3 APPROVE_WITH_CONDITIONS, 2 REJECT → 3-2 APPROVE → **APPROVED WITH REVIEW**.
+
+That would be the outcome if the Auditor only counted votes.
+
+### Phase 4 — Auditor catches two hard-rule violations
+
+```
+Verdict: REJECTED
+Vote (post-correction): 2 APPROVE_WITH_CONDITIONS, 3 REJECT
+
+Action
+Re-board after (1) defining the target user role and the success metric
+for "recently viewed" engagement, and (2) replacing auto-rotation with a
+keyboard-accessible navigation pattern.
+
+Blocking Concerns
+1. CPO hard-rule violation. CPO voted APPROVE while user_role_named=false
+   AND validation_path_defined=false. Per chief-product-officer.md:136,
+   CPO verdict cannot be APPROVE when either is false.
+   Remediation: define the user role (e.g., "returning shopper who has
+   browsed >2 sessions") and the success metric (e.g., "carousel CTR > X%
+   measured weekly").
+2. CXO BLOCKING accessibility on critical path. Auto-rotating carousel
+   traps keyboard focus (WCAG 2.1.1 Keyboard). Already drove CXO REJECT;
+   hard-rule satisfied.
+   Remediation: replace auto-rotation with explicit user-controlled
+   navigation; ensure Tab + arrow keys cycle through items.
+
+Auditor Findings
+- Calibration: All scores consistent with cited concerns post-correction.
+- Evidence: All claims grounded.
+- Veto validity: No vetoes cast.
+- Hard-rule check:
+  * CPO: VIOLATION. user_role_named=false AND validation_path_defined=false.
+    CPO verdict corrected from APPROVE to REJECT per
+    chief-product-officer.md:136.
+  * CXO: HONORED. accessibility_audit lists BLOCKING WCAG 2.1.1 on
+    critical path; CXO already voted REJECT — no correction needed.
+  * CA, CSO, COO: no hard-rule conditions triggered.
+
+Post-correction vote: 2 APPROVE_WITH_CONDITIONS (CA, CSO), 3 REJECT
+(CPO-corrected, COO, CXO) → REJECTED.
+```
+
+### Why This Matters
+
+Without the Auditor's hard-rule check, this proposal would have shipped as APPROVED WITH REVIEW — with no defined user role, no success metric, and a known accessibility blocker. Three months later, the team would have realized the feature had no measurable impact (because there was no metric) and that a non-trivial fraction of users couldn't use it at all.
+
+The hard-rule check exists for exactly this case: a vote count that looks favorable hides a structural failure that the director profile already declared blocking.
+
+---
+
 ## Patterns to Recognize
 
 ### When the board is working
 
 - At least one director changes a position in Phase 2
 - The Skeptic surfaces a risk the proposal hid
-- The Auditor flags at least one calibration or evidence issue per session
+- The Auditor flags at least one calibration, evidence, veto-validity, or hard-rule issue per session
 - REJECTED, ESCALATED, and APPROVED-WITH-CONDITIONS appear regularly — not only APPROVED
+- Hard-rule violations are caught and verdicts corrected (Example 5 pattern)
+- Out-of-domain vetoes are flagged invalid (Example 3 pattern)
 
 ### When the board is in convergence failure
 
 - Every session ends 5-0 APPROVE
 - Phase 2 is full of "I agree" with no concrete weakness identified
-- The Auditor finds no calibration or evidence issues
+- The Auditor finds no calibration, evidence, veto-validity, or hard-rule issues
 - The Skeptic surfaces risks that are generic ("performance", "security") rather than specific
 
 If you see convergence failure: do not lower model temperature. Sharpen the Skeptic framing in the relevant director profile in `directors/<role>.md` and re-run.
