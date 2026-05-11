@@ -5,7 +5,7 @@
 > built so the board surfaces flaws, not so it manufactures consensus.*
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](skills/dissent-board/SKILL.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-green.svg)](skills/dissent-board/SKILL.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-Plugin-blueviolet.svg)](https://docs.anthropic.com/en/docs/claude-code)
 
 **🇮🇱 [קרא ב-עברית — README.he.md](README.he.md)**
@@ -228,6 +228,15 @@ git clone https://github.com/eliranpv11/dissent-board-skill.git \
   ~/.claude/skills/dissent-board
 ```
 
+**Multi-tenant/shared hosts:** session records under `.claude/board-sessions/` inherit your umask. On a host shared with other users, harden permissions explicitly:
+
+```bash
+chmod 700 ~/.claude/
+chmod 600 ~/.claude/board-sessions/*.md
+```
+
+See [`SECURITY.md`](SECURITY.md) for the full retention/persistence threat model.
+
 ### Option D — Project install (shared with team)
 
 ```bash
@@ -269,6 +278,8 @@ curl -o .cursor/rules/dissent-board.mdc \
   https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
 ```
 
+See [`CURSOR.md`](CURSOR.md) for full Cursor setup, invocation, and troubleshooting.
+
 ### Option H — Codex CLI
 
 A Codex-compatible skill is bundled at [`skills/dissent-board`](skills/dissent-board), including [`agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) for Codex UI metadata.
@@ -279,6 +290,8 @@ cp -R skills/dissent-board ~/.codex/skills/
 ```
 
 Restart Codex, then invoke explicitly with `$dissent-board`.
+
+See [`CODEX.md`](CODEX.md) for full Codex setup, configuration, and troubleshooting.
 
 ---
 
@@ -299,6 +312,14 @@ The skill auto-triggers on phrases like *board review*, *dissent board*, *expert
 For a Fast Pass variant on lower-stakes reviews:
 
 > "Run a fast pass dissent board on this."
+
+### Language
+
+The board's output is produced in **the user's language**. Write your proposal and invocation in Hebrew, Spanish, French, Japanese, or any other language — and the resolution prose, section headers, Action line, concerns, and dissent paragraphs come back in that language.
+
+Protocol constants stay in English regardless of user language — verdict values (`APPROVED`, `REJECTED`, `ESCALATED`), director identifiers (`CA`, `CPO`, `CSO`, `COO`, `CXO`), severity levels (`BLOCKING`, `HIGH`, `MEDIUM`, `LOW`), `file:line` citations, and quoted source code. This keeps the output parseable by downstream tooling across languages.
+
+A board that returns English to a non-English-speaking user has failed its user — even if the analysis is correct.
 
 ---
 
@@ -402,8 +423,12 @@ dissent-board-skill/
 ├── README.md                              ← This file (English)
 ├── README.he.md                           ← Hebrew README
 ├── CLAUDE.md                              ← Drop-in for any CLAUDE.md
+├── CURSOR.md                              ← Cursor IDE setup guide
+├── CODEX.md                               ← Codex CLI setup guide
 ├── EXAMPLES.md                            ← Worked board sessions
 ├── CONTRIBUTING.md                        ← Drift checklist for contributors
+├── CHANGELOG.md                           ← Release history
+├── SECURITY.md                            ← Threat model + persistence rationale
 ├── LICENSE                                ← MIT
 ├── .claude-plugin/
 │   ├── marketplace.json                   ← Marketplace listing

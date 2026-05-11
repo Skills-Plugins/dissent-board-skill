@@ -3,7 +3,7 @@ name: dissent-board
 description: A five-director adversarial board that deliberates on plans, architecture decisions, and high-stakes proposals. Forces real dissent, evidence-backed opinions, and a mandatory skeptic role — designed to surface flaws, not to manufacture consensus. Use when reviewing implementation plans, ADRs, feature proposals, production deploys, schema migrations, or any decision where a single perspective is not enough. Triggers include "board review", "dissent board", "expert deliberation", "tear this proposal apart", "get adversarial review", or explicit "apply dissent-board". Do NOT use for trivial decisions, throwaway code, or when the user wants validation rather than critique.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Dissent Board
@@ -222,6 +222,17 @@ A board session is bounded. The protocol declares upper limits so users and host
 2. **Max per-prompt input tokens:** declare-and-truncate. If a Phase 2 or Phase 3 prompt would exceed the host platform's context window, the assistant MUST truncate by dropping LOW-severity concerns first, then MEDIUM, and document the truncation in the Auditor output.
 3. **Max cited-file size per phase:** the proposal-cited file content (not the proposal itself) is capped at 50 KB total per phase. Files larger than 50 KB are sampled by section, not loaded whole.
 
+**Void-budget table.** The 20-call ceiling absorbs realistic worst-case void scenarios. Worked totals:
+
+| Scenario | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Re-runs | Total | Slack |
+|---|---|---|---|---|---|---|---|
+| Baseline minimum | 5 | 5 | 5 (or 1 multi-vote) | 1 | 0 | 11–16 | 4–9 |
+| Worst realistic | 5 | 5 | 5 | 1 | +5 (one Phase 2 round-void) +1 (one Skeptic Phase 1 re-run) | 22 | — exceeds |
+| Worst realistic (corrected accounting) | 5 | 5 | 1 (multi-vote synthesis) | 1 | +5 + 1 | **18** | **2** |
+| Pathological (multi-void) | 5 | 5 | 5 | 1 | ≥ +5 + 1 + further | > 20 | abort |
+
+A single Phase 2 round-void plus one Skeptic re-run fits under the 20-call ceiling. Two simultaneous voids do not — the protocol aborts and escalates to the human. Document any re-run consumption in the Auditor output.
+
 For cost estimation: at Sonnet-class pricing and typical proposals (5k tokens proposal + 10k tokens cited files), a Full session is roughly 200k–400k input tokens and 30k–60k output tokens. Users invoking the board on every minor decision will accumulate cost rapidly — this is why "Don't invoke" is half the When-to-Invoke table.
 
 When in doubt — use Fast Pass first to validate the proposal merits the full board.
@@ -308,7 +319,7 @@ The directory is created if missing.
 
 ### Slug sanitization (mandatory)
 
-The slug is derived from the proposal's first 40 characters with this exact pipeline:
+The slug is derived from the proposal's first 40 characters with this exact pipeline. The contract is **normalize-and-accept** (not "reject" — the pipeline never errors; it always produces a valid slug, falling back to `untitled` if no characters survive).
 
 1. Unicode-normalize to NFKD.
 2. Strip all characters not matching `[A-Za-z0-9 -]`. Multi-byte characters are dropped.
@@ -316,10 +327,14 @@ The slug is derived from the proposal's first 40 characters with this exact pipe
 4. Replace whitespace runs with single hyphen.
 5. Strip leading/trailing hyphens.
 6. Truncate to 40 characters.
-7. Reject reserved Windows names (CON, PRN, NUL, AUX, COM1–9, LPT1–9) by appending `-x` if the result matches one.
+7. **Avoid reserved Windows names** by appending `-x` if the result (case-insensitive) matches `CON`, `PRN`, `NUL`, `AUX`, `COM1`–`COM9`, or `LPT1`–`LPT9`. The step does not reject — it rewrites by suffix.
 8. If after sanitization the slug is empty, use `untitled`.
 
-This pipeline rejects path-traversal sequences (`../`, `..\`, absolute paths), NUL bytes, and shell metacharacters by construction — none survive the allowlist regex in step 2.
+This pipeline rejects path-traversal sequences (`../`, `..\`, absolute paths), NUL bytes, and shell metacharacters by construction — none survive the allowlist regex in step 2. **Step ordering is load-bearing**: the reserved-name check at step 7 must run after truncation at step 6, so a string like `Console started yesterday` that truncates to `console-started-yesterday` does not falsely match `CON` (it matches the prefix, not the whole slug).
+
+**Worked example.** Proposal: "CON: System restart". After step 1 (NFKD) → "CON: System restart"; step 2 (allowlist) → "CON System restart"; step 3 (lowercase) → "con system restart"; step 4 (whitespace→hyphen) → "con-system-restart"; step 5 (strip hyphens) → "con-system-restart"; step 6 (truncate) → "con-system-restart"; step 7 (reserved-name check on the *whole* slug, not prefix) → no match → "con-system-restart". Final slug: `con-system-restart`.
+
+Proposal: "CON". After full pipeline → "con" → matches reserved name (case-insensitive) → rewritten to `con-x`. Final slug: `con-x`.
 
 ### Collision handling
 
@@ -332,11 +347,17 @@ Session records may contain:
 - PII embedded in the proposal text
 - Names of internal systems, services, or hostnames
 
-**The skill does NOT automatically scrub sensitive content.** Retention is the user's responsibility.
+**The skill does NOT automatically scrub sensitive content.** Retention is the user's responsibility. The full security posture, threat model, and rationale for the current persistence default are documented in [`SECURITY.md`](../../SECURITY.md) at the repo root.
 
-If the user marks a proposal as containing sensitive data (phrases like *"contains secrets"*, *"do not persist"*, *"sensitive proposal"*), the assistant MUST:
-1. Confirm with the user before writing the session record.
-2. If declining persistence, print the resolution inline as the only artifact and skip the disk write.
+**Default behavior — silent persist with sensitivity opt-out (current):**
+- The assistant writes the session record to disk by default.
+- If the user marks a proposal as containing sensitive data (phrases like *"contains secrets"*, *"do not persist"*, *"sensitive proposal"*), the assistant MUST:
+  1. Confirm with the user before writing the session record.
+  2. If declining persistence, print the resolution inline as the only artifact and skip the disk write.
+
+**Why silent-persist-by-default rather than confirm-before-persist:** the skill is a local personal-use tool; persistence target is the user's own `.claude/` directory; the user is both data subject and data controller. Adding a confirmation prompt to every session would train users to click-through, weakening the actual opt-out for sensitive content. See `SECURITY.md` for the full justification.
+
+**Belt-and-suspenders auto-detection (recommended):** the assistant SHOULD scan the proposal text for high-confidence sensitivity patterns (email addresses, API-key shapes, AWS-style keys, JWT-shaped strings, file paths under `$HOME`) and proactively offer the opt-out before persisting — without forcing a confirmation prompt on clean proposals.
 
 **Default retention:** indefinite. The user may delete session records at any time (see *Managing Session Records* below) without breaking the skill — the skill does not depend on session records existing for future invocations.
 
@@ -352,6 +373,72 @@ To migrate session records between schema versions:
 - The skill produces Markdown without machine-parsable schema. Cross-version migration is not required — older records remain readable as documents.
 
 If the assistant cannot write to the persistence directory (read-only environment, missing permissions), state this explicitly and offer to print the resolution inline as the only artifact.
+
+---
+
+## Language
+
+The board's user-facing output is produced in **the user's language** — Hebrew, English, Spanish, French, Japanese, or any other language the user writes in. A board that returns English to a Hebrew-speaking user has failed its user, even if the analysis is correct.
+
+### Detection
+
+The assistant determines the user's language from:
+1. The user's invocation message (highest priority)
+2. The proposal text itself
+3. Surrounding conversation context
+
+If the user's language is unclear or mixed, default to English and ask for clarification only if a specific term is ambiguous.
+
+### What translates, what stays as-is
+
+| Element | Language |
+|---|---|
+| Phase summaries presented to the user during the protocol | User's language |
+| Final Resolution Markdown — section headers, Action line, concern descriptions, dissent paragraphs, Skeptic report prose | User's language |
+| Error messages and clarification requests | User's language |
+| Verdict values (`APPROVED`, `APPROVED WITH CONDITIONS`, `APPROVED WITH REVIEW`, `REJECTED`, `ESCALATED`) | **English** (protocol constants — machine-parseable across locales) |
+| Director identifiers (`CA`, `CPO`, `CSO`, `COO`, `CXO`) | **English** (protocol constants) |
+| Severity levels (`BLOCKING`, `HIGH`, `MEDIUM`, `LOW`) | **English** (protocol constants) |
+| Inter-phase JSON keys (`verdict`, `score`, `concerns`, `evidence`, etc.) | **English** (machine-readable data passing) |
+| `file:line` citations and the quoted source code/text inside them | **As-is in the source language** — do not translate quoted code or copy |
+| Filenames, paths, slash commands, install commands | **English** (system tokens) |
+
+### Worked example
+
+A Hebrew user invokes the board on a Hebrew proposal. The Auditor produces:
+
+```markdown
+## החלטת מועצת הדיסנט
+
+**הצעה:** [תקציר הצעה בעברית]
+**מצב:** Full
+**Verdict:** APPROVED WITH CONDITIONS
+**הצבעה:** 4-1 APPROVE_WITH_CONDITIONS (no veto)
+
+### פעולה
+[משפט אחד בעברית — מה הצעד הבא של המציע]
+
+### חששות חוסמים (חייבים לפתור)
+1. [תיאור החשש בעברית] — `src/api/items.ts:42` — [קריטריון סגירה בעברית]
+
+### הצבעה סופית
+| Director | Verdict | ביטחון | Domain Veto |
+|---|---|---|---|
+| CA  | APPROVE_WITH_CONDITIONS | 0.82 | — |
+...
+
+### ממצאי המבקר
+- Calibration: ...
+- Evidence: ...
+- Veto validity: ...
+- Hard-rule check: ...
+```
+
+Note: section headers are translated; verdict values, director identifiers, severity levels stay English; `file:line` and the quoted code stay as-is. The user can read the resolution in Hebrew; downstream tooling can still parse `Verdict: APPROVED` and `Director: CSO` because those tokens are stable across languages.
+
+### Persistence in the user's language
+
+The session record on disk reflects the user's language. The slug pipeline strips multi-byte characters, so a Hebrew proposal slug typically falls back to `untitled` plus collision-suffix (`-2`, `-3`, ...). The proposal text inside the persisted Markdown is preserved in the user's language.
 
 ---
 

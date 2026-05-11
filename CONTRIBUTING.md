@@ -14,10 +14,12 @@ Every other file that describes the protocol is a derivative of `SKILL.md` and m
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Drop-in CLAUDE.md version of the protocol — same content, no YAML frontmatter, with a "merge with your project-specific CLAUDE.md" note at top |
 | [`.cursor/rules/dissent-board.mdc`](.cursor/rules/dissent-board.mdc) | Cursor IDE rule — same protocol, condensed, with Cursor-specific frontmatter (`description`, `alwaysApply: false`) |
-| [`skills/dissent-board/agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) | Codex metadata — short description + default prompt that references the protocol |
+| [`skills/dissent-board/agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) | Codex metadata — short description + default prompt that references the protocol. **Must enumerate all four Auditor checks and reference the Language directive** when those change. |
 | [`README.md`](README.md) | User-facing documentation — describes the protocol but does not redefine it |
 | [`README.he.md`](README.he.md) | Hebrew translation of `README.md` — must stay in sync with the English README |
 | [`EXAMPLES.md`](EXAMPLES.md) | Worked examples — must reference current director names, current Auditor checks, current vote rules |
+| [`SECURITY.md`](SECURITY.md) | Security threat model, retention rationale, and PII-handling posture. Update when persistence default or sensitivity-handling changes. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history. **Must accurately state what each release fixed and what was deferred** — release-note accuracy is a CPO-domain trust commitment. |
 
 If you change `SKILL.md`, you almost always need to change one or more of these files. The Drift Checklist below tells you which.
 
@@ -58,14 +60,16 @@ If you change what a director covers, what they can veto, or any hard rule:
 - [ ] Update `README.he.md` — Hebrew translation
 - [ ] Update `EXAMPLES.md` — any example that demonstrates the rule
 
-### When you change Evidence Rules, Persistence, or Cost Ceiling
+### When you change Evidence Rules, Persistence, Cost Ceiling, or Language rules
 
 - [ ] Update `SKILL.md` — relevant section
 - [ ] Update `CLAUDE.md` — matching section
 - [ ] Update `.cursor/rules/dissent-board.mdc` — matching section
-- [ ] Update `README.md` if the change affects user-visible behavior (cost numbers, sensitive-data handling)
+- [ ] Update `README.md` if the change affects user-visible behavior (cost numbers, sensitive-data handling, output language)
 - [ ] Update `README.he.md` — Hebrew translation
-- [ ] Bump version in `SKILL.md` frontmatter, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `README.md` badge
+- [ ] Update `skills/dissent-board/agents/openai.yaml` `default_prompt` if the change is contract-bearing (e.g., a new Auditor check, a new Language directive)
+- [ ] Update `SECURITY.md` if the change affects the threat model or persistence posture
+- [ ] Bump version in `SKILL.md` frontmatter, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `README.md` badge, `README.he.md` badge
 
 ### When you bump the version
 

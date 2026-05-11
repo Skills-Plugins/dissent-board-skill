@@ -5,7 +5,7 @@
 > בנויה כך שהמועצה תחשוף פגמים, לא תייצר קונסנזוס מזויף.*
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](skills/dissent-board/SKILL.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-green.svg)](skills/dissent-board/SKILL.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-Plugin-blueviolet.svg)](https://docs.anthropic.com/en/docs/claude-code)
 
 **🇬🇧 [English README — README.md](README.md)**
@@ -300,7 +300,15 @@ cp -R skills/dissent-board ~/.codex/skills/
 
 > "Run a fast pass dissent board on this."
 
-הערה: ה-prompts לסקיל באנגלית (אלה ביטויי הטריגר). הפלט יחזור בשפה שבה אתה כותב את ההצעה — אם תכתוב את ההצעה בעברית, הדירקטורים יענו בעברית.
+### שפת הפלט
+
+**הפלט של הבורד יוצר בשפה שלך**. כתוב את ההצעה ואת הקריאה בעברית — וקבל בחזרה את ה-resolution prose, section headers, Action line, חששות, ו-dissent, הכל בעברית.
+
+קבועי הפרוטוקול נשארים באנגלית בכל מצב — verdict values (`APPROVED`, `REJECTED`, `ESCALATED`), זיהויי דירקטורים (`CA`, `CPO`, `CSO`, `COO`, `CXO`), רמות חומרה (`BLOCKING`, `HIGH`, `MEDIUM`, `LOW`), ציטוטי `file:line`, וקוד מצוטט. זה כדי שכלים אוטומטיים יוכלו לפענח את הפלט בכל שפה.
+
+בורד שמחזיר אנגלית למשתמש דובר-עברית כשל במשתמש שלו — גם אם הניתוח נכון.
+
+הערה: ביטויי הטריגר עצמם נשארים באנגלית (לדוגמה "Apply dissent-board"). הפלט שאתה מקבל בחזרה הוא בשפה שלך.
 
 ---
 
@@ -404,8 +412,12 @@ dissent-board-skill/
 ├── README.md                              ← התיעוד באנגלית
 ├── README.he.md                           ← הקובץ הזה
 ├── CLAUDE.md                              ← Drop-in לכל CLAUDE.md
+├── CURSOR.md                              ← מדריך Cursor IDE
+├── CODEX.md                               ← מדריך Codex CLI
 ├── EXAMPLES.md                            ← דוגמאות sessions
 ├── CONTRIBUTING.md                        ← רשימת drift לתורמים
+├── CHANGELOG.md                           ← היסטוריית גרסאות
+├── SECURITY.md                            ← מודל איומים + נימוק persistence
 ├── LICENSE                                ← MIT
 ├── .claude-plugin/
 │   ├── marketplace.json                   ← רישום ב-marketplace

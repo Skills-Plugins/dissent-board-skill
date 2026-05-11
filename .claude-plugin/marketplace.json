@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Adversarial five-director board for high-stakes decisions. Forces real dissent, evidence-backed opinions, and a mandatory skeptic role.",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "plugins": [
     {
       "name": "dissent-board",
       "source": "./",
       "description": "Five-director adversarial board: Phase 1 independent assessment, Phase 2 cross-examination, Phase 3 final vote, Phase 4 audit. Mandatory file:line evidence, domain-bounded veto, rotating skeptic role, no automatic tiebreaker. Auditor enforces director hard rules and verifies high-impact citations.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "keywords": ["board", "review", "deliberation", "dissent", "adversarial", "skeptic", "expert", "decision-making", "high-stakes", "architecture", "security", "product"],
       "category": "workflow"
     }

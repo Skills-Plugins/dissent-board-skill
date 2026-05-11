@@ -122,6 +122,8 @@ Skeptic must surface ≥ 3 concrete risks with evidence. *"Looks fine"* voids th
 
 Hard ceiling: **20 invocations per session** (16 + 4 re-run reserve). Beyond that, escalate.
 
+**Void-budget:** baseline 11–16 calls; worst realistic (one Phase 2 round-void + Skeptic re-run) 18 calls; pathological multi-void exceeds 20 → abort and escalate.
+
 If Phase 2/3 prompt would exceed context window, truncate LOW concerns first, then MEDIUM. Document truncation in Auditor output.
 
 Cited-file content capped at 50 KB per phase.
@@ -132,9 +134,19 @@ Cited-file content capped at 50 KB per phase.
 
 Sessions persist to `.claude/board-sessions/{ISO-timestamp}-{slug}.md` (project-scoped if `./.claude/` exists, else user-scoped).
 
-**Slug sanitization:** NFKD normalize → `[A-Za-z0-9 -]` allowlist → lowercase → whitespace→hyphen → trim → truncate 40 → reject reserved names → `untitled` fallback. Path-traversal rejected by construction.
+**Slug sanitization (normalize-and-accept, never errors):** NFKD normalize → `[A-Za-z0-9 -]` allowlist → lowercase → whitespace→hyphen → trim → truncate 40 → if matches reserved Windows name (CON, PRN, NUL, AUX, COM1–9, LPT1–9) append `-x` → `untitled` fallback. Path-traversal rejected by construction. Step ordering load-bearing.
 
-**Retention:** indefinite. No automatic scrubbing. If user flags proposal as sensitive (*"contains secrets"*), confirm before persisting.
+**Retention:** indefinite. Silent-persist by default with sensitivity opt-out (user phrases like *"contains secrets"* trigger confirm-before-write). Full justification in `SECURITY.md`.
+
+---
+
+## Language
+
+User-facing output in the user's language. Detect from invocation + proposal; default to English if unclear.
+
+Translate: phase summaries, resolution prose, section headers, Action line, concerns, dissent, Skeptic report.
+
+Stay English (protocol constants): verdict values (`APPROVED`, `REJECTED`, `ESCALATED`), director IDs (`CA`, `CPO`, `CSO`, `COO`, `CXO`), severity levels (`BLOCKING`, `HIGH`, `MEDIUM`, `LOW`), inter-phase JSON keys, `file:line` citations, quoted source code, filenames/paths/commands.
 
 ---
 

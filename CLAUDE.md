@@ -170,6 +170,11 @@ No automatic tiebreaker. Ties escalate to the human with the full polarization r
 2. If a Phase 2/3 prompt exceeds context window, truncate by dropping LOW concerns first, then MEDIUM, and document the truncation.
 3. Cited-file content capped at 50 KB per phase. Larger files sampled by section.
 
+**Void-budget:**
+- Baseline: 11–16 calls (slack 4–9)
+- Worst realistic (one Phase 2 round-void + one Skeptic Phase 1 re-run): 18 calls (slack 2)
+- Pathological (multi-void): exceeds 20 → abort and escalate
+
 ---
 
 ## Output Format
@@ -188,13 +193,31 @@ Sessions persist to `.claude/board-sessions/{ISO-timestamp}-{slug}.md`.
 
 **Path resolution:** project-scoped `./.claude/board-sessions/` if `./.claude/` exists, else user-scoped `~/.claude/board-sessions/`.
 
-**Slug sanitization:** NFKD-normalize → strip to `[A-Za-z0-9 -]` → lowercase → whitespace→hyphen → trim hyphens → truncate to 40 → reject reserved Windows names → fallback to `untitled` if empty. Path-traversal sequences are rejected by construction.
+**Slug sanitization (normalize-and-accept):** NFKD-normalize → strip to `[A-Za-z0-9 -]` → lowercase → whitespace→hyphen → trim hyphens → truncate to 40 → if result matches reserved Windows name (CON, PRN, NUL, AUX, COM1–9, LPT1–9) append `-x` → fallback to `untitled` if empty. Pipeline never errors. Path-traversal rejected by construction. Step ordering load-bearing (reserved-name check after truncation).
 
 **Collision:** append `-2`, `-3`, ... to slug until unique.
 
-**Retention:** indefinite by default. The skill does NOT automatically scrub sensitive content. If the user marks a proposal as sensitive (*"contains secrets"*, *"do not persist"*), confirm before writing — or print inline only.
+**Retention:** indefinite by default. Silent-persist with sensitivity opt-out (user phrases like *"contains secrets"*, *"do not persist"* trigger confirm-before-write). Full threat model in `SECURITY.md`. Belt-and-suspenders auto-detection of email, API-key, AWS-key, JWT, `$HOME`-path patterns recommended.
 
 **Managing records:** delete the file to remove; edit directly to redact. The skill does not maintain an index or depend on prior records.
+
+---
+
+## Language
+
+The board's user-facing output is produced in the user's language. Detect from invocation message + proposal text; default to English if unclear.
+
+| Element | Language |
+|---|---|
+| Phase summaries, Resolution Markdown prose, section headers, Action line, concerns, dissent, Skeptic report | **User's language** |
+| Verdict values (`APPROVED`, `REJECTED`, `ESCALATED`, etc.) | **English** (protocol constants) |
+| Director IDs (`CA`, `CPO`, `CSO`, `COO`, `CXO`) | **English** |
+| Severity levels (`BLOCKING`, `HIGH`, `MEDIUM`, `LOW`) | **English** |
+| Inter-phase JSON keys | **English** |
+| `file:line` citations + quoted source code/text | **As-is in source language** |
+| Filenames, paths, slash commands | **English** |
+
+A board that returns English to a Hebrew-speaking user has failed its user — even if the analysis is correct.
 
 ---
 
