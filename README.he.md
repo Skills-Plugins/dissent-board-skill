@@ -228,6 +228,15 @@ git clone https://github.com/eliranpv11/dissent-board-skill.git \
   ~/.claude/skills/dissent-board
 ```
 
+**מארחים משותפים / רב-דיירים:** רשומות ה-session תחת `.claude/board-sessions/` יורשות את ה-umask שלך. במארח משותף עם משתמשים אחרים, הקשח הרשאות במפורש:
+
+```bash
+chmod 700 ~/.claude/
+chmod 600 ~/.claude/board-sessions/*.md
+```
+
+ראה [`SECURITY.md`](SECURITY.md) למודל האיומים המלא של retention/persistence.
+
 ### אופציה D — Project install (שיתוף עם הצוות)
 
 ```bash
@@ -269,6 +278,8 @@ curl -o .cursor/rules/dissent-board.mdc \
   https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
 ```
 
+ראה [`CURSOR.md`](CURSOR.md) להתקנה, הפעלה ופתרון תקלות מלא של Cursor.
+
 ### אופציה H — Codex CLI
 
 סקיל תואם Codex מצורף ב-[`skills/dissent-board`](skills/dissent-board), כולל [`agents/openai.yaml`](skills/dissent-board/agents/openai.yaml) למטא-דאטה של Codex.
@@ -279,6 +290,8 @@ cp -R skills/dissent-board ~/.codex/skills/
 ```
 
 הפעל מחדש את Codex, ואז קרא במפורש עם `$dissent-board`.
+
+ראה [`CODEX.md`](CODEX.md) להתקנה, הגדרה ופתרון תקלות מלא של Codex.
 
 ---
 

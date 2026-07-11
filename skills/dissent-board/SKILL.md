@@ -34,8 +34,8 @@ The board is not a rubber stamp. It exists to find what is broken, missing, or w
 |---|---|---|
 | **CA** — Chief Architect | System design, scalability, technical debt, integration | Breaking changes, unbounded resource use, schema-breaking migrations |
 | **CPO** — Chief Product Officer | User value, scope, prioritization, market fit | Scope ≥ 2× spec, feature with no clear user problem |
-| **CSO** — Chief Security Officer | AuthN/AuthZ, data protection, input validation, compliance | Data leak, auth bypass, secrets in code, untrusted input to sensitive surface |
-| **COO** — Chief Operations Officer | Feasibility, timeline, cost, deployment, rollback | No rollback plan, unbounded cost, single point of failure |
+| **CSO** — Chief Security Officer | AuthN/AuthZ, data protection, input validation, compliance | Data leak, auth bypass, secrets in code, untrusted input to sensitive sink |
+| **COO** — Chief Operations Officer | Feasibility, timeline, cost, deployment, rollback | No rollback on a destructive operation, unbounded cost, single point of failure |
 | **CXO** — Chief Experience Officer | Usability, accessibility, journey, design consistency | WCAG AA failures on critical path, no keyboard access |
 
 Veto inside the director's domain blocks approval — even on a 4-1 vote — unless the human explicitly overrides.
@@ -136,7 +136,8 @@ A sixth pass — the **Board Auditor** — is dispatched once, with all Phase 1�
 4. **Hard-rule check.** Each director profile may declare hard rules that constrain the director's verdict. The Auditor must verify each hard rule was honored:
    - **CPO:** If `user_role_named=false` OR `validation_path_defined=false`, CPO's verdict CANNOT be APPROVE or APPROVE_WITH_CONDITIONS. If it is, the vote is flagged invalid and CPO's verdict defaults to REJECT.
    - **CSO:** If `compliance_review.gaps` is non-empty for an applicable regime, CSO's verdict CANNOT be APPROVE without conditions targeting those gaps.
-   - **COO:** If `cost_assessment.bounded=false` AND the proposal authorizes production rollout, COO's verdict CANNOT be APPROVE without a cost-ceiling condition.
+   - **COO (cost):** If `cost_assessment.bounded=false` AND the proposal authorizes production rollout, COO's verdict CANNOT be APPROVE without a cost-ceiling condition.
+   - **COO (rollback):** If the proposal contains a destructive operation (irreversible data, schema, or external state change) AND `rollback_assessment.reversible=false` (or `rollback_assessment` is missing on that destructive op), COO's verdict CANNOT be APPROVE or APPROVE_WITH_CONDITIONS without a rollback condition targeting the operation.
    - **CXO:** If `accessibility_audit` lists any BLOCKING issue on a critical path, CXO's verdict CANNOT be APPROVE without a remediation condition.
    Hard-rule violations are flagged and the offending director's verdict is corrected per the rules above.
 
@@ -173,6 +174,8 @@ Every claim a director makes — finding, concern, condition, dissent — requir
 **Test:** if a claim cannot be checked against a source, it is dropped by the Auditor.
 
 *"It feels risky"* and *"I would not recommend"* without backing are dropped.
+
+**Manufactured dissent is itself droppable.** The Phase 2 *"find one concrete weakness"* requirement and the Skeptic *"≥ 3 risks"* quota are anti-convergence quotas — they do not license inventing a flaw where none exists. A risk or weakness raised only to satisfy a quota, without evidence tracing to `file:line` or a quoted passage, is dropped by the Evidence check like any other unsupported claim. If a proposal is genuinely sound, the correct output is a small set of evidenced concerns — or none — not a fabricated one. The quotas guard against false consensus; the Evidence check guards against the opposite pathology, so the two cannot be played against each other.
 
 ---
 
@@ -227,8 +230,7 @@ A board session is bounded. The protocol declares upper limits so users and host
 | Scenario | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Re-runs | Total | Slack |
 |---|---|---|---|---|---|---|---|
 | Baseline minimum | 5 | 5 | 5 (or 1 multi-vote) | 1 | 0 | 11–16 | 4–9 |
-| Worst realistic | 5 | 5 | 5 | 1 | +5 (one Phase 2 round-void) +1 (one Skeptic Phase 1 re-run) | 22 | — exceeds |
-| Worst realistic (corrected accounting) | 5 | 5 | 1 (multi-vote synthesis) | 1 | +5 + 1 | **18** | **2** |
+| Worst realistic (one Phase 2 round-void + one Skeptic Phase 1 re-run) | 5 | 5 | 1 (multi-vote synthesis) | 1 | +5 + 1 | **18** | **2** |
 | Pathological (multi-void) | 5 | 5 | 5 | 1 | ≥ +5 + 1 + further | > 20 | abort |
 
 A single Phase 2 round-void plus one Skeptic re-run fits under the 20-call ceiling. Two simultaneous voids do not — the protocol aborts and escalates to the human. Document any re-run consumption in the Auditor output.

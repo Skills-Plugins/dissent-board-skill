@@ -68,6 +68,7 @@ Auditor performs four checks:
    - CPO: cannot APPROVE if `user_role_named=false` OR `validation_path_defined=false`
    - CSO: cannot APPROVE if `compliance_review.gaps` non-empty
    - COO: cannot APPROVE if `cost_assessment.bounded=false` AND production rollout
+   - COO: cannot APPROVE a destructive op if `rollback_assessment.reversible=false` or missing
    - CXO: cannot APPROVE if `accessibility_audit` has BLOCKING on critical path
 
 **Resolution rules:**
@@ -95,6 +96,8 @@ Auditor performs four checks:
 | "Commit X says Y" | Actual commit hash, verifiable via `git log` |
 
 Unsupported claims dropped by Auditor.
+
+**Manufactured dissent is itself droppable.** The Phase 2 *"find one weakness"* requirement and the Skeptic *"≥ 3 risks"* quota are anti-convergence quotas — they do not license inventing a flaw where none exists. A quota-driven risk or weakness with no evidence tracing to `file:line` or a quoted passage is dropped by the Evidence check like any other unsupported claim. A genuinely sound proposal earns a small set of evidenced concerns — or none — not a fabricated one.
 
 ---
 

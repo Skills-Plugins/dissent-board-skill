@@ -28,8 +28,8 @@ The board is not a rubber stamp. It exists to find what is broken, missing, or w
 |---|---|---|
 | **CA** — Chief Architect | System design, scalability, technical debt, integration | Breaking changes, unbounded resource use, schema-breaking migrations |
 | **CPO** — Chief Product Officer | User value, scope, prioritization, market fit | Scope ≥ 2× spec, feature with no clear user problem |
-| **CSO** — Chief Security Officer | AuthN/AuthZ, data protection, input validation, compliance | Data leak, auth bypass, secrets in code, untrusted input to sensitive surface |
-| **COO** — Chief Operations Officer | Feasibility, timeline, cost, deployment, rollback | No rollback plan, unbounded cost, single point of failure |
+| **CSO** — Chief Security Officer | AuthN/AuthZ, data protection, input validation, compliance | Data leak, auth bypass, secrets in code, untrusted input to sensitive sink |
+| **COO** — Chief Operations Officer | Feasibility, timeline, cost, deployment, rollback | No rollback on a destructive operation, unbounded cost, single point of failure |
 | **CXO** — Chief Experience Officer | Usability, accessibility, journey, design consistency | WCAG AA failures on critical path, no keyboard access |
 
 Veto inside the director's domain blocks approval — even on a 4-1 vote — unless the human explicitly overrides.
@@ -103,6 +103,7 @@ A sixth pass — the **Board Auditor** — performs four checks:
    - CPO: cannot APPROVE if `user_role_named=false` OR `validation_path_defined=false`
    - CSO: cannot APPROVE if `compliance_review.gaps` non-empty for applicable regime
    - COO: cannot APPROVE if `cost_assessment.bounded=false` AND production rollout authorized
+   - COO: cannot APPROVE a destructive op if `rollback_assessment.reversible=false` or `rollback_assessment` is missing — without a rollback condition
    - CXO: cannot APPROVE if `accessibility_audit` has BLOCKING issue on critical path
 
 The Auditor aggregates the (corrected) vote and produces the resolution.
@@ -134,6 +135,8 @@ Every claim a director makes requires one of:
 | "Commit X says Y" | Actual commit hash, verifiable via `git log` |
 
 Unsupported claims are dropped by the Auditor.
+
+**Manufactured dissent is itself droppable.** The Phase 2 *"find one concrete weakness"* requirement and the Skeptic *"≥ 3 risks"* quota are anti-convergence quotas — they do not license inventing a flaw where none exists. A risk or weakness raised only to satisfy a quota, without evidence tracing to `file:line` or a quoted passage, is dropped by the Evidence check like any other unsupported claim. If a proposal is genuinely sound, the correct output is a small set of evidenced concerns — or none — not a fabricated one. The quotas guard against false consensus; the Evidence check guards against the opposite pathology.
 
 ---
 

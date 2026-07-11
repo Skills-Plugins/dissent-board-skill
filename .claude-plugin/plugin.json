@@ -3,6 +3,6 @@
   "description": "Adversarial five-director board for high-stakes decisions. Forces real dissent, evidence-backed opinions, and a mandatory skeptic role.",
   "version": "0.2.1",
   "license": "MIT",
-  "keywords": ["board", "review", "deliberation", "dissent", "adversarial", "skeptic", "expert", "decision-making"],
+  "keywords": ["board", "review", "deliberation", "dissent", "adversarial", "skeptic", "expert", "decision-making", "high-stakes", "architecture", "security", "product"],
   "skills": ["./skills/dissent-board"]
 }
