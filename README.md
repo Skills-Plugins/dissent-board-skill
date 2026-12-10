@@ -204,7 +204,7 @@ If you invoke on a "Don't invoke" item, the skill declines and offers a single-d
 In a Claude Code session, run:
 
 ```
-/plugin marketplace add eliranpv11/dissent-board-skill
+/plugin marketplace add Skills-Plugins/dissent-board-skill
 /plugin install dissent-board@dissent-board
 ```
 
@@ -224,7 +224,7 @@ For full board operation on Claude.ai, also paste each of the five director prof
 
 ```bash
 mkdir -p ~/.claude/skills
-git clone https://github.com/eliranpv11/dissent-board-skill.git \
+git clone https://github.com/Skills-Plugins/dissent-board-skill.git \
   ~/.claude/skills/dissent-board
 ```
 
@@ -241,7 +241,7 @@ See [`SECURITY.md`](SECURITY.md) for the full retention/persistence threat model
 
 ```bash
 mkdir -p .claude/skills
-git clone https://github.com/eliranpv11/dissent-board-skill.git \
+git clone https://github.com/Skills-Plugins/dissent-board-skill.git \
   .claude/skills/dissent-board
 git add .claude/skills/
 git commit -m "chore: add Dissent Board skill"
@@ -254,7 +254,7 @@ Download just the core skill file:
 ```bash
 mkdir -p ~/.claude/skills/dissent-board && \
   curl -o ~/.claude/skills/dissent-board/SKILL.md \
-  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/skills/dissent-board/SKILL.md
+  https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/skills/dissent-board/SKILL.md
 ```
 
 The one-liner installs only `SKILL.md`. The five director profiles will not be available — use Option A, C, or D for full board operation.
@@ -275,7 +275,7 @@ Copy the committed Cursor rule into your project:
 ```bash
 mkdir -p .cursor/rules
 curl -o .cursor/rules/dissent-board.mdc \
-  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
+  https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
 ```
 
 See [`CURSOR.md`](CURSOR.md) for full Cursor setup, invocation, and troubleshooting.

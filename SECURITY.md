@@ -130,7 +130,7 @@ This is a best-effort defense — there is no mechanical guarantee a non-aligned
 
 ## Reporting a Vulnerability
 
-If you find a security issue in Dissent Board, open a GitHub issue at https://github.com/eliranpv11/dissent-board-skill/issues. There is no formal SLA — this is a single-maintainer OSS project — but security issues will be triaged ahead of feature work.
+If you find a security issue in Dissent Board, open a GitHub issue at https://github.com/Skills-Plugins/dissent-board-skill/issues. There is no formal SLA — this is a single-maintainer OSS project — but security issues will be triaged ahead of feature work.
 
 For sensitive disclosures, contact the maintainer directly through GitHub rather than filing a public issue.
 

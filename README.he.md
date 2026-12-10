@@ -204,7 +204,7 @@ Session של הבורד הוא bounded. הפרוטוקול מצהיר על תק�
 ב-session של Claude Code, הרץ:
 
 ```
-/plugin marketplace add eliranpv11/dissent-board-skill
+/plugin marketplace add Skills-Plugins/dissent-board-skill
 /plugin install dissent-board@dissent-board
 ```
 
@@ -224,7 +224,7 @@ Session של הבורד הוא bounded. הפרוטוקול מצהיר על תק�
 
 ```bash
 mkdir -p ~/.claude/skills
-git clone https://github.com/eliranpv11/dissent-board-skill.git \
+git clone https://github.com/Skills-Plugins/dissent-board-skill.git \
   ~/.claude/skills/dissent-board
 ```
 
@@ -241,7 +241,7 @@ chmod 600 ~/.claude/board-sessions/*.md
 
 ```bash
 mkdir -p .claude/skills
-git clone https://github.com/eliranpv11/dissent-board-skill.git \
+git clone https://github.com/Skills-Plugins/dissent-board-skill.git \
   .claude/skills/dissent-board
 git add .claude/skills/
 git commit -m "chore: add Dissent Board skill"
@@ -254,7 +254,7 @@ git commit -m "chore: add Dissent Board skill"
 ```bash
 mkdir -p ~/.claude/skills/dissent-board && \
   curl -o ~/.claude/skills/dissent-board/SKILL.md \
-  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/skills/dissent-board/SKILL.md
+  https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/skills/dissent-board/SKILL.md
 ```
 
 ה-one-liner מתקין רק `SKILL.md`. חמשת פרופילי הדירקטורים לא יהיו זמינים — השתמש באופציה A, C, או D לפעולה מלאה.
@@ -275,7 +275,7 @@ mkdir -p ~/.claude/skills/dissent-board && \
 ```bash
 mkdir -p .cursor/rules
 curl -o .cursor/rules/dissent-board.mdc \
-  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
+  https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
 ```
 
 ראה [`CURSOR.md`](CURSOR.md) להתקנה, הפעלה ופתרון תקלות מלא של Cursor.

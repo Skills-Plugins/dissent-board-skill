@@ -114,13 +114,13 @@ Convergence failure — see the canonical "These Guidelines Are Working If" sect
 
 The `agents/openai.yaml` schema is **community-convention**, not formally documented by Anthropic. The format used here is validated against working skills (e.g., the karpathy reference) but may evolve.
 
-If a future Codex version rejects the YAML format, file an issue at https://github.com/eliranpv11/dissent-board-skill/issues with the parser error and Codex version.
+If a future Codex version rejects the YAML format, file an issue at https://github.com/Skills-Plugins/dissent-board-skill/issues with the parser error and Codex version.
 
 ---
 
 ## Reporting Issues
 
-Open issues at https://github.com/eliranpv11/dissent-board-skill/issues. Include:
+Open issues at https://github.com/Skills-Plugins/dissent-board-skill/issues. Include:
 - Codex version
 - Output of `ls ~/.codex/skills/dissent-board/`
 - The proposal that triggered the issue (anonymized)

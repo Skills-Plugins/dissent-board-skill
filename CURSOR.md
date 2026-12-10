@@ -21,7 +21,7 @@ Copy the rule file into the target project:
 ```bash
 mkdir -p .cursor/rules
 curl -o .cursor/rules/dissent-board.mdc \
-  https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
+  https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/.cursor/rules/dissent-board.mdc
 ```
 
 **Windows (PowerShell):**
@@ -29,7 +29,7 @@ curl -o .cursor/rules/dissent-board.mdc \
 ```powershell
 New-Item -ItemType Directory -Force -Path .cursor/rules | Out-Null
 Invoke-WebRequest `
-  -Uri https://raw.githubusercontent.com/eliranpv11/dissent-board-skill/main/.cursor/rules/dissent-board.mdc `
+  -Uri https://raw.githubusercontent.com/Skills-Plugins/dissent-board-skill/main/.cursor/rules/dissent-board.mdc `
   -OutFile .cursor/rules/dissent-board.mdc
 ```
 
@@ -110,7 +110,7 @@ The Cursor rule body is kept in sync with the canonical `skills/dissent-board/SK
 
 ## Reporting Issues
 
-Open issues at https://github.com/eliranpv11/dissent-board-skill/issues. Include:
+Open issues at https://github.com/Skills-Plugins/dissent-board-skill/issues. Include:
 - Cursor version
 - The proposal that triggered the issue (anonymized)
 - The resolution output (if any was produced)
